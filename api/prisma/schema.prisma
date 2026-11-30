@@ -16,6 +16,7 @@ enum Role {
 model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
+  password  String
   name      String
   role      Role     @default(PATRON)
   reviews   Review[]
@@ -36,6 +37,7 @@ model Book {
   title       String
   author      String
   isbn        String    @unique
+  totalCopies Int       @default(1)
   publishedAt DateTime?
   available   Boolean   @default(true)
 
