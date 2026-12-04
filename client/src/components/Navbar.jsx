@@ -38,6 +38,17 @@ export default function Navbar() {
             Reading List ({count})
           </Link>
 
+          {token && user?.role === 'LIBRARIAN' && (
+            <>
+              <Link to="/admin/borrow-requests" className="nav-link">
+                Admin: Requests
+              </Link>
+              <Link to="/admin/bookings" className="nav-link">
+                Admin: Bookings
+              </Link>
+            </>
+          )}
+
           {token ? (
             <>
               {user?.name && <span className="nav-user">Hi, {user.name}</span>}

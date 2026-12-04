@@ -51,24 +51,63 @@ async function main() {
   for (const book of books) {
     await prisma.book.upsert({
       where: { isbn: book.isbn },
-      update: { title: book.title, author: book.author, totalCopies: book.totalCopies, genreId: genres[book.genreName] },
-      create: { title: book.title, author: book.author, isbn: book.isbn, totalCopies: book.totalCopies, genreId: genres[book.genreName] },
+      update: {
+        title: book.title,
+        author: book.author,
+        totalCopies: book.totalCopies,
+        genreId: genres[book.genreName],
+      },
+      create: {
+        title: book.title,
+        author: book.author,
+        isbn: book.isbn,
+        totalCopies: book.totalCopies,
+        genreId: genres[book.genreName],
+      },
+    });
+  }
+
+  const spaces = [
+    { name: 'Quiet Study Pod 1', capacity: 1, description: 'Individual sound-insulated desk with power outlets.' },
+    { name: 'Quiet Study Pod 2', capacity: 1, description: 'Individual study booth near the reference section.' },
+    { name: 'Collaborative Room A', capacity: 6, description: 'Group study room equipped with a whiteboard and display.' },
+    { name: 'Collaborative Room B', capacity: 8, description: 'Large team room for group projects and discussions.' },
+    { name: 'Digital Media & Research Lab', capacity: 4, description: 'Workstations with research databases and archival tools.' },
+  ];
+
+  for (const s of spaces) {
+    await prisma.space.upsert({
+      where: { name: s.name },
+      update: { capacity: s.capacity, description: s.description },
+      create: s,
     });
   }
 
   const librarian = await prisma.user.upsert({
     where: { email: 'librarian@library.local' },
     update: { password: defaultPassword },
-    create: { email: 'librarian@library.local', password: defaultPassword, name: 'Grace Hopper', role: Role.LIBRARIAN },
+    create: {
+      email: 'librarian@library.local',
+      password: defaultPassword,
+      name: 'Grace Hopper',
+      role: Role.LIBRARIAN,
+    },
   });
 
   const patron = await prisma.user.upsert({
     where: { email: 'patron@library.local' },
     update: { password: defaultPassword },
-    create: { email: 'patron@library.local', password: defaultPassword, name: 'Ada Lovelace', role: Role.PATRON },
+    create: {
+      email: 'patron@library.local',
+      password: defaultPassword,
+      name: 'Ada Lovelace',
+      role: Role.PATRON,
+    },
   });
 
-  console.log(`Seeded ${genreData.length} genres, ${books.length} books, and ${librarian.name} / ${patron.name}.`);
+  console.log(
+    `Seeded ${genreData.length} genres, ${books.length} books, ${spaces.length} spaces, and ${librarian.name} / ${patron.name}.`,
+  );
 }
 
 main()

@@ -1,22 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-const LIBRARY_SPACES = [
-  { id: 'quiet-pod-1', name: 'Quiet Study Pod 1 (1 Person)' },
-  { id: 'quiet-pod-2', name: 'Quiet Study Pod 2 (1 Person)' },
-  { id: 'collab-room-a', name: 'Collaborative Room A (Up to 6 People)' },
-  { id: 'collab-room-b', name: 'Collaborative Room B (Up to 8 People)' },
-  { id: 'media-lab', name: 'Digital Media & Research Lab' },
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
+const FALLBACK_SPACES = [
+  { id: 1, name: 'Quiet Study Pod 1' },
+  { id: 2, name: 'Quiet Study Pod 2' },
+  { id: 3, name: 'Collaborative Room A' },
+  { id: 4, name: 'Collaborative Room B' },
+  { id: 5, name: 'Digital Media & Research Lab' },
 ];
 
 export default function SpaceBookingPage() {
-  const [space, setSpace] = useState(LIBRARY_SPACES[0].id);
+  const [spaces, setSpaces] = useState(FALLBACK_SPACES);
+  const [spaceId, setSpaceId] = useState(1);
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('11:00');
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    fetch(`${API_URL}/bookings/spaces`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setSpaces(data);
+          setSpaceId(data[0].id);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setConfirmation(null);
@@ -31,13 +47,40 @@ export default function SpaceBookingPage() {
       return;
     }
 
-    const selectedSpace = LIBRARY_SPACES.find((s) => s.id === space);
-    setConfirmation({
-      spaceName: selectedSpace ? selectedSpace.name : space,
-      date,
-      startTime,
-      endTime,
-    });
+    setSubmitting(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_URL}/bookings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          spaceId: Number(spaceId),
+          date,
+          startTime,
+          endTime,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to reserve space.');
+      }
+
+      const selectedSpace = spaces.find((s) => s.id === Number(spaceId));
+      setConfirmation({
+        spaceName: data.space?.name || selectedSpace?.name || `Space #${spaceId}`,
+        date,
+        startTime,
+        endTime,
+      });
+    } catch (err) {
+      setError(Array.isArray(err.message) ? err.message.join(', ') : err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -66,10 +109,10 @@ export default function SpaceBookingPage() {
           <span>Select Space</span>
           <select
             className="select"
-            value={space}
-            onChange={(e) => setSpace(e.target.value)}
+            value={spaceId}
+            onChange={(e) => setSpaceId(Number(e.target.value))}
           >
-            {LIBRARY_SPACES.map((item) => (
+            {spaces.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
@@ -112,8 +155,8 @@ export default function SpaceBookingPage() {
           </label>
         </div>
 
-        <button type="submit" className="btn btn-primary">
-          Confirm Space Booking
+        <button type="submit" className="btn btn-primary" disabled={submitting}>
+          {submitting ? 'Booking...' : 'Confirm Space Booking'}
         </button>
       </form>
     </div>
