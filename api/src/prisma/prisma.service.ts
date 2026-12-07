@@ -1,5 +1,4 @@
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client';
 
@@ -8,9 +7,16 @@ export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
-  constructor(configService: ConfigService) {
+  constructor() {
+    const connectionString = process.env.DATABASE_URL!;
+    const requiresSsl =
+      connectionString.includes('render.com') ||
+      connectionString.includes('neon.tech') ||
+      connectionString.includes('sslmode=require');
+
     const adapter = new PrismaPg({
-      connectionString: configService.getOrThrow<string>('DATABASE_URL'),
+      connectionString,
+      ...(requiresSsl ? { ssl: { rejectUnauthorized: false } } : {}),
     });
     super({ adapter });
   }

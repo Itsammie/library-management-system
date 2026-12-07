@@ -3,8 +3,15 @@ import * as bcrypt from 'bcrypt';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, Role } from '../src/generated/prisma/client';
 
+const connectionString = process.env.DATABASE_URL!;
+const requiresSsl =
+  connectionString.includes('render.com') ||
+  connectionString.includes('neon.tech') ||
+  connectionString.includes('sslmode=require');
+
 const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL!,
+  connectionString,
+  ...(requiresSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 const prisma = new PrismaClient({ adapter });
 
